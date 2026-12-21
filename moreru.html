@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マッチングアプリ用 ギリ盛れ写真ツール｜会っても違和感のない範囲を自分で決める</title>
+<meta name="description" content="マッチングアプリの写真を、自分が許容できる範囲だけ自然に盛れる無料ツール。盛れ度メーターで会ったときの違和感を防ぎます。位置情報も消せます。写真は端末内で処理され、送信されません。">
+<style>
+body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;line-height:1.7;color:#222}
+h1{font-size:1.25rem}
+h2{font-size:1.05rem;margin-top:28px}
+label{display:block;margin-top:12px;font-weight:600}
+input[type=range],select,input[type=file]{width:100%}
+canvas,#out{max-width:100%;border:1px solid #ddd;border-radius:8px;margin-top:12px}
+button,a.btn{display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:12px;padding:12px;border:0;border-radius:8px;background:#e5527a;color:#fff;font-size:1rem;text-decoration:none}
+.note{font-size:.85rem;color:#666}
+.row{display:flex;align-items:center;gap:8px;margin-top:12px}
+#meter{position:relative;height:14px;border-radius:7px;margin:22px 0 6px;background:linear-gradient(to right,#4caf50 0%,#4caf50 40%,#ffc107 40%,#ffc107 75%,#ff9800 75%,#ff9800 100%)}
+#mk-now{position:absolute;top:-4px;width:6px;height:22px;background:#222;border-radius:3px;transform:translateX(-3px)}
+#mk-lim{position:absolute;top:-9px;height:32px;border-left:3px dashed #e5527a;transform:translateX(-1px)}
+#verdict{font-weight:600;margin:8px 0}
+.box{border:1px solid #ddd;border-radius:8px;padding:8px 14px;margin-top:16px}
+.box label{font-weight:400;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>マッチングアプリ用 ギリ盛れ写真ツール</h1>
+<p class="note">会っても違和感のない範囲を、自分で決めて盛れます。写真はこの端末の中だけで処理され、外部には送信されません。書き出した画像からは、撮影場所などの位置情報が消えます。</p>
+
+<label>① 写真を選ぶ</label>
+<input type="file" id="file" accept="image/*">
+
+<label>② 比率</label>
+<select id="ratio">
+<option value="4:5">縦長 4:5（おすすめ）</option>
+<option value="1:1">正方形 1:1</option>
+<option value="3:4">縦長 3:4</option>
+</select>
+
+<label>拡大</label><input type="range" id="zoom" min="1" max="3" step="0.05" value="1">
+<label>左右の位置</label><input type="range" id="px" min="0" max="100" value="50">
+<label>上下の位置</label><input type="range" id="py" min="0" max="100" value="50">
+
+<label>盛れ度</label>
+<input type="range" id="lv" min="0" max="100" value="50">
+<div id="meter"><div id="mk-now"></div><div id="mk-lim"></div></div>
+<div class="note">黒い線＝いまの盛れ度　／　ピンクの破線＝あなたの許容ライン</div>
+<div id="zone" class="note"></div>
+
+<label>自分の許容ライン（会っても違和感がないと思える位置）</label>
+<input type="range" id="lim" min="0" max="100" value="60">
+<div id="verdict"></div>
+
+<div class="row"><input type="checkbox" id="raw"><label for="raw" style="margin:0;font-weight:400">加工前を表示して比べる</label></div>
+
+<canvas id="cv" width="1080" height="1350"></canvas>
+
+<button id="make">③ 画像を作る</button>
+<img id="out" alt="" style="display:none">
+<a id="dl" class="btn" style="display:none" download="photo.jpg">画像を保存する</a>
+<p class="note" id="hint" style="display:none">保存ボタンで保存できない場合は、上の画像を長押しして保存してください。</p>
+
+<div class="box">
+<strong>会う前の最終チェック</strong>
+<div class="row"><input type="checkbox" id="c1"><label for="c1">髪型や服装の雰囲気は、いまの自分に近い</label></div>
+<div class="row"><input type="checkbox" id="c2"><label for="c2">体型や年齢の印象が、実物と大きく違わない</label></div>
+<div class="row"><input type="checkbox" id="c3"><label for="c3">加工なしの写真も、1枚は載せている</label></div>
+</div>
+
+<h2>盛れる写真の撮り方のコツ</h2>
+<ul class="note">
+<li>光：昼間の窓際など、顔に直接あたる自然光がいちばん盛れます。真上からの照明は影が出ます。</li>
+<li>角度：カメラは目線よりほんの少し上にして、あごを軽く引きます。</li>
+<li>距離：近づきすぎず、少し離れてズームで撮ると、顔のゆがみが出にくいです。</li>
+<li>背景：すっきりした背景にすると、顔に目が行きます。</li>
+<li>表情：笑顔の写真を1枚は入れます。</li>
+</ul>
+
+<script>
+var img=null,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function $(i){return document.getElementById(i)}
+function cl(v){return v<0?0:(v>255?255:v)}
+function meter(){
+  var lv=+$('lv').value,lim=+$('lim').value;
+  $('mk-now').style.left=lv+'%';
+  $('mk-lim').style.left=lim+'%';
+  var z=lv<40?'ほぼそのまま':(lv<75?'ちょい盛り（自然な範囲）':'ギリギリ（これ以上は盛れません）');
+  $('zone').textContent='いまの盛れ度：'+z;
+  if(lv<=lim){
+    $('verdict').style.color='#2a7';
+    $('verdict').textContent='あなたの許容ライン内です。';
+  }else{
+    $('verdict').style.color='#d32f2f';
+    $('verdict').textContent='許容ラインを超えています。会ったときに「写真と違う」と思われないか、見直してください。';
+  }
+}
+function draw(){
+  if(!img)return;
+  var p=$('ratio').value.split(':'),r=p[0]/p[1],W=1080,H=Math.round(W/r);
+  var t=$('raw').checked?0:(+$('lv').value/100);
+  cv.width=W;cv.height=H;
+  var z=+$('zoom').value,sw,sh;
+  if(img.width/img.height>r){sh=img.height;sw=sh*r}else{sw=img.width;sh=sw/r}
+  sw/=z;sh/=z;
+  sh=sh/(1+0.03*t);
+  var sx=(img.width-sw)*(+$('px').value/100),sy=(img.height-sh)*(+$('py').value/100);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+  if(t===0)return;
+  var gl=0.40*t,lift=22*t,wr=10*t,wg=3*t,wb=8*t,vig=0.25*t,ct=1+0.08*t;
+  var sc=document.createElement('canvas');
+  sc.width=Math.round(W/8);sc.height=Math.round(H/8);
+  var s2=sc.getContext('2d');
+  s2.imageSmoothingQuality='high';
+  s2.drawImage(cv,0,0,sc.width,sc.height);
+  var bc=document.createElement('canvas');
+  bc.width=W;bc.height=H;
+  var bx=bc.getContext('2d');
+  bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';
+  bx.drawImage(sc,0,0,W,H);
+  var bd=bx.getImageData(0,0,W,H).data;
+  var d=ctx.getImageData(0,0,W,H),a=d.data;
+  for(var i=0,n=0;i<a.length;i+=4,n++){
+    var x=n%W,y=(n/W)|0,dx=x/W*2-1,dy=y/H*2-1;
+    var f=1-vig*(dx*dx+dy*dy)/2;
+    var R=a[i]*(1-gl)+bd[i]*gl+lift+wr;
+    var G=a[i+1]*(1-gl)+bd[i+1]*gl+lift+wg;
+    var B=a[i+2]*(1-gl)+bd[i+2]*gl+lift-wb;
+    R=(R-128)*ct+128;G=(G-128)*ct+128;B=(B-128)*ct+128;
+    a[i]=cl(R*f);a[i+1]=cl(G*f);a[i+2]=cl(B*f);
+  }
+  ctx.putImageData(d,0,0);
+}
+$('file').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var i=new Image();
+  i.onload=function(){img=i;draw()};
+  i.src=URL.createObjectURL(f);
+});
+['ratio','zoom','px','py','lv','raw'].forEach(function(id){
+  $(id).addEventListener('input',draw);
+  $(id).addEventListener('change',draw);
+});
+['lv','lim'].forEach(function(id){
+  $(id).addEventListener('input',meter);
+  $(id).addEventListener('change',meter);
+});
+meter();
+$('make').addEventListener('click',function(){
+  if(!img){alert('先に写真を選んでください');return}
+  cv.toBlob(function(blob){
+    var u=URL.createObjectURL(blob);
+    $('out').src=u;$('out').style.display='block';
+    $('dl').href=u;$('dl').style.display='block';
+    $('hint').style.display='block';
+  },'image/jpeg',0.92);
+});
+</script>
+</body>
+</html>
