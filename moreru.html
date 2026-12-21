@@ -3,182 +3,828 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>マッチングアプリ用 ギリ盛れ写真ツール｜会っても違和感のない範囲を自分で決める</title>
-<meta name="description" content="マッチングアプリの写真を、自分が許容できる範囲だけ盛れる無料ツール。盛れ度メーターで会ったときの違和感を防ぎます。位置情報も消せます。写真は端末内で処理され、送信されません。">
+<title>ギリ盛れ写真ツール｜無料写真加工</title>
+<meta name="description" content="マッチングアプリ向けの無料写真加工ツール。自然な美肌補正と明るさ調整。写真は外部に送信されません。">
 <style>
-body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;line-height:1.7;color:#222}
-h1{font-size:1.25rem}
-h2{font-size:1.05rem;margin-top:28px}
-label{display:block;margin-top:12px;font-weight:600}
+*{box-sizing:border-box}
+body{
+  font-family:system-ui,sans-serif;
+  max-width:640px;
+  margin:0 auto;
+  padding:16px;
+  background:#faf8f9;
+  color:#292329;
+  line-height:1.7
+}
+h1{font-size:25px;margin-bottom:4px}
+h2{font-size:17px;margin-top:24px}
+label{display:block;margin-top:14px;font-weight:600}
 input[type=range],select,input[type=file]{width:100%}
-canvas,#out{max-width:100%;border:1px solid #ddd;border-radius:8px;margin-top:12px}
-button,a.btn{display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:12px;padding:12px;border:0;border-radius:8px;background:#e5527a;color:#fff;font-size:1rem;text-decoration:none}
-.note{font-size:.85rem;color:#666}
-.row{display:flex;align-items:center;gap:8px;margin-top:12px}
-#meter{position:relative;height:14px;border-radius:7px;margin:22px 0 6px;background:linear-gradient(to right,#4caf50 0%,#4caf50 30%,#ffc107 30%,#ffc107 60%,#ff9800 60%,#ff9800 80%,#e53935 80%,#e53935 100%)}
-#mk-now{position:absolute;top:-4px;width:6px;height:22px;background:#222;border-radius:3px;transform:translateX(-3px)}
-#mk-lim{position:absolute;top:-9px;height:32px;border-left:3px dashed #e5527a;transform:translateX(-1px)}
-#verdict{font-weight:600;margin:8px 0}
-.box{border:1px solid #ddd;border-radius:8px;padding:8px 14px;margin-top:16px}
-.box label{font-weight:400;margin-top:6px}
+input[type=range]{accent-color:#d94f79}
+select{
+  padding:10px;
+  border:1px solid #ddd;
+  border-radius:8px;
+  background:white;
+  font-size:16px
+}
+.panel{
+  background:white;
+  border:1px solid #eadfe3;
+  border-radius:14px;
+  padding:16px;
+  margin-top:16px
+}
+.note{font-size:13px;color:#786e73}
+.version{font-size:12px;color:#999}
+.compare{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  text-align:center;
+  font-size:13px;
+  font-weight:bold
+}
+canvas{
+  width:100%;
+  height:auto;
+  display:block;
+  background:#eee;
+  border-radius:9px
+}
+#out{
+  width:100%;
+  border-radius:10px;
+  margin-top:14px
+}
+button,a.btn{
+  display:block;
+  width:100%;
+  border:0;
+  border-radius:10px;
+  padding:13px;
+  margin-top:12px;
+  text-align:center;
+  background:#d94f79;
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  text-decoration:none
+}
+button:disabled{opacity:.5}
+.secondary{background:#eee;color:#333}
+#meter{
+  position:relative;
+  height:14px;
+  margin:20px 0 12px;
+  border-radius:10px;
+  background:linear-gradient(to right,
+  #51b981 0%,#51b981 30%,
+  #f9cf51 30%,#f9cf51 60%,
+  #f49a43 60%,#f49a43 80%,
+  #e85050 80%,#e85050 100%)
+}
+#mk-now{
+  position:absolute;
+  top:-4px;
+  height:22px;
+  width:5px;
+  background:#222;
+  border-radius:4px;
+  transform:translateX(-2px)
+}
+#mk-lim{
+  position:absolute;
+  top:-8px;
+  height:30px;
+  border-left:3px dashed #c82a68;
+  transform:translateX(-1px)
+}
+#verdict{font-size:14px;font-weight:bold}
+.row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px
+}
+.check{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin:10px 0;
+  font-size:14px
+}
+.check label{margin:0;font-weight:400}
+.hidden{display:none!important}
+#status{font-size:13px;color:#d94f79}
 </style>
 </head>
 <body>
-<h1>マッチングアプリ用 ギリ盛れ写真ツール</h1>
-<p class="note">会っても違和感のない範囲を、自分で決めて盛れます。写真はこの端末の中だけで処理され、外部には送信されません。書き出した画像からは、撮影場所などの位置情報が消えます。</p>
 
-<label>① 写真を選ぶ</label>
+<h1>ギリ盛れ写真ツール</h1>
+<div class="version">Ver.3.0</div>
+
+<p class="note">
+自分らしさを残しながら、写真の印象を整える。
+写真は端末内だけで処理され、外部には送信されません。
+</p>
+
+<div class="panel">
+<label for="file">写真を選ぶ</label>
 <input type="file" id="file" accept="image/*">
+<div id="status">写真を選択してください</div>
+</div>
 
-<label>② 比率</label>
+<div id="editor" class="hidden">
+
+<div class="panel">
+
+<div class="compare">
+  <div>
+    加工前
+    <canvas id="before"></canvas>
+  </div>
+  <div>
+    加工後
+    <canvas id="after"></canvas>
+  </div>
+</div>
+
+<button id="large" class="secondary">
+加工後を大きく表示
+</button>
+
+<canvas id="largeCv" class="hidden"
+style="margin-top:12px"></canvas>
+
+<label for="style">仕上がり</label>
+<select id="style">
+<option value="natural">ナチュラル美肌</option>
+<option value="clear">明るく透明感</option>
+<option value="warm">自然な血色感</option>
+<option value="vivid">鮮明で華やか</option>
+</select>
+
+<div class="row">
+<label for="lv">盛れ度</label>
+<strong id="lvLabel">50%</strong>
+</div>
+
+<input type="range" id="lv"
+min="0" max="100" value="50">
+
+<div id="meter">
+<div id="mk-now"></div>
+<div id="mk-lim"></div>
+</div>
+
+<p class="note">
+黒線：現在の強さ<br>
+ピンクの破線：自分の許容ライン
+</p>
+
+<div class="row">
+<label for="lim">自分の許容ライン</label>
+<strong id="limLabel">60%</strong>
+</div>
+
+<input type="range" id="lim"
+min="0" max="100" value="60">
+
+<div id="verdict"></div>
+
+</div>
+
+<div class="panel">
+
+<h2>写真の構図</h2>
+
+<label for="ratio">画像の比率</label>
 <select id="ratio">
-<option value="4:5">縦長 4:5（おすすめ）</option>
+<option value="4:5">縦長 4:5</option>
 <option value="1:1">正方形 1:1</option>
 <option value="3:4">縦長 3:4</option>
 </select>
 
-<label>拡大</label><input type="range" id="zoom" min="1" max="3" step="0.05" value="1">
-<label>左右の位置</label><input type="range" id="px" min="0" max="100" value="50">
-<label>上下の位置</label><input type="range" id="py" min="0" max="100" value="50">
+<label for="zoom">拡大</label>
+<input type="range" id="zoom"
+min="1" max="3" step="0.05" value="1">
 
-<label>テイスト</label>
-<select id="style">
-<option value="natural">ナチュラル</option>
-<option value="clear">透明感（白く明るい）</option>
-<option value="warm">あたたか血色</option>
-<option value="vivid">くっきり華やか</option>
-</select>
+<label for="px">左右の位置</label>
+<input type="range" id="px"
+min="0" max="100" value="50">
 
-<label>盛れ度</label>
-<input type="range" id="lv" min="0" max="100" value="45">
-<div id="meter"><div id="mk-now"></div><div id="mk-lim"></div></div>
-<div class="note">黒い線＝いまの盛れ度　／　ピンクの破線＝あなたの許容ライン<br>緑＝自然　黄＝ちょい盛り　オレンジ＝ギリギリ　赤＝別人レベル</div>
-<div id="zone" class="note"></div>
+<label for="py">上下の位置</label>
+<input type="range" id="py"
+min="0" max="100" value="50">
 
-<label>自分の許容ライン（会っても違和感がないと思える位置）</label>
-<input type="range" id="lim" min="0" max="100" value="60">
-<div id="verdict"></div>
+<button id="reset" class="secondary">
+設定をリセット
+</button>
 
-<div class="row"><input type="checkbox" id="raw"><label for="raw" style="margin:0;font-weight:400">加工前を表示して比べる</label></div>
-
-<canvas id="cv" width="1080" height="1350"></canvas>
-
-<button id="make">③ 画像を作る</button>
-<img id="out" alt="" style="display:none">
-<a id="dl" class="btn" style="display:none" download="photo.jpg">画像を保存する</a>
-<p class="note" id="hint" style="display:none">保存ボタンで保存できない場合は、上の画像を長押しして保存してください。</p>
-
-<div class="box">
-<strong>会う前の最終チェック</strong>
-<div class="row"><input type="checkbox" id="c1"><label for="c1">髪型や服装の雰囲気は、いまの自分に近い</label></div>
-<div class="row"><input type="checkbox" id="c2"><label for="c2">体型や年齢の印象が、実物と大きく違わない</label></div>
-<div class="row"><input type="checkbox" id="c3"><label for="c3">加工なしの写真も、1枚は載せている</label></div>
 </div>
 
-<h2>盛れる写真の撮り方のコツ</h2>
+<div class="panel">
+
+<h2>会う前の最終チェック</h2>
+
+<div class="check">
+<input type="checkbox" id="c1">
+<label for="c1">今の自分の雰囲気に近い</label>
+</div>
+
+<div class="check">
+<input type="checkbox" id="c2">
+<label for="c2">実際に会っても違和感がない</label>
+</div>
+
+<div class="check">
+<input type="checkbox" id="c3">
+<label for="c3">加工なしの写真も載せている</label>
+</div>
+
+<button id="make">高画質画像を作成する</button>
+
+<img id="out" class="hidden" alt="加工済み写真">
+
+<a id="dl" class="btn hidden"
+download="moreru-photo.jpg">
+画像を保存する
+</a>
+
+<p id="hint" class="note hidden">
+保存できない場合は、画像を長押しして保存してください。
+</p>
+
+</div>
+</div>
+
+<div class="panel">
+<h2>ギリ盛れ写真ツールとは？</h2>
+<p>
+肌の色むらや写真の明暗を調整し、自然な印象に仕上げる無料ツールです。
+目の大きさや顔の形、体型は変更しません。
+</p>
+<p class="note">
+肌色に近い領域を推定して補正します。顔認識AIではないため、
+写真の色や照明によって仕上がりは異なります。
+盛れ度は加工の強さを示すもので、実物との違いを測定した数値ではありません。
+JPEGで書き出す際に元画像の撮影位置情報は引き継ぎません。
+</p>
+
+<h2>自然に撮れる写真のコツ</h2>
 <ul class="note">
-<li>光：昼間の窓際など、顔に直接あたる自然光がいちばん盛れます。真上からの照明は影が出ます。</li>
-<li>角度：カメラは目線よりほんの少し上にして、あごを軽く引きます。</li>
-<li>距離：近づきすぎず、少し離れてズームで撮ると、顔のゆがみが出にくいです。</li>
-<li>背景：すっきりした背景にすると、顔に目が行きます。</li>
-<li>表情：笑顔の写真を1枚は入れます。</li>
+<li>窓際などの柔らかい光を利用する。</li>
+<li>カメラを顔に近づけすぎない。</li>
+<li>背景をすっきりさせる。</li>
+<li>自然な表情の写真を選ぶ。</li>
 </ul>
+</div>
 
 <script>
-var img=null,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-var PRESET={
-  natural:{skin:0.55,gam:0.40,warm:0.35,sat:0.12,vig:0.30,ct:0.06},
-  clear:{skin:0.65,gam:0.60,warm:-0.30,sat:-0.05,vig:0.12,ct:-0.04},
-  warm:{skin:0.50,gam:0.40,warm:0.95,sat:0.30,vig:0.35,ct:0.05},
-  vivid:{skin:0.30,gam:0.35,warm:0.30,sat:0.50,vig:0.40,ct:0.22}
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let img = null;
+let pending = null;
+let outputURL = null;
+let loadSerial = 0;
+
+const preset = {
+  natural: {
+    smooth:0.85,
+    lift:36,
+    skinLight:19,
+    even:0.40,
+    warm:3,
+    sat:0.06,
+    contrast:0.09,
+    detail:0.20
+  },
+  clear: {
+    smooth:0.92,
+    lift:48,
+    skinLight:28,
+    even:0.52,
+    warm:-4,
+    sat:-0.05,
+    contrast:0.04,
+    detail:0.15
+  },
+  warm: {
+    smooth:0.80,
+    lift:35,
+    skinLight:17,
+    even:0.32,
+    warm:12,
+    sat:0.15,
+    contrast:0.07,
+    detail:0.18
+  },
+  vivid: {
+    smooth:0.68,
+    lift:29,
+    skinLight:16,
+    even:0.28,
+    warm:4,
+    sat:0.25,
+    contrast:0.21,
+    detail:0.35
+  }
 };
-function $(i){return document.getElementById(i)}
-function meter(){
-  var lv=+$('lv').value,lim=+$('lim').value;
-  $('mk-now').style.left=lv+'%';
-  $('mk-lim').style.left=lim+'%';
-  var z=lv<30?'ほぼそのまま':(lv<60?'ちょい盛り（自然な範囲）':(lv<80?'ギリギリ（会って違和感が出るかも）':'別人レベル（盛りすぎ）'));
-  $('zone').textContent='いまの盛れ度：'+z;
-  if(lv<=lim){
-    $('verdict').style.color='#2a7';
-    $('verdict').textContent='あなたの許容ライン内です。';
+
+function clamp(v,min=0,max=255){
+  return Math.min(max,Math.max(min,v));
+}
+
+function smoothstep(min,max,v){
+  let x=clamp((v-min)/(max-min),0,1);
+  return x*x*(3-2*x);
+}
+
+function rangeMask(v,min,max,fade){
+  return smoothstep(min-fade,min,v) *
+    (1-smoothstep(max,max+fade,v));
+}
+
+function skinMask(r,g,b){
+
+  const y=0.299*r+0.587*g+0.114*b;
+
+  const cb=128-0.168736*r
+    -0.331264*g+0.5*b;
+
+  const cr=128+0.5*r
+    -0.418688*g-0.081312*b;
+
+  const chroma=
+    rangeMask(cb,77,132,17) *
+    rangeMask(cr,133,178,20);
+
+  const brightness=
+    smoothstep(8,35,y) *
+    (1-smoothstep(245,256,y));
+
+  const redness=smoothstep(-3,12,r-b);
+
+  return clamp(
+    chroma*brightness*redness,0,1
+  );
+}
+
+function updateMeter(){
+
+  const lv=Number($("lv").value);
+  const lim=Number($("lim").value);
+
+  $("lvLabel").textContent=lv+"%";
+  $("limLabel").textContent=lim+"%";
+
+  $("mk-now").style.left=lv+"%";
+  $("mk-lim").style.left=lim+"%";
+
+  if(lv>lim){
+    $("verdict").textContent=
+      "自分の許容ラインを超えています。";
+    $("verdict").style.color="#d84343";
   }else{
-    $('verdict').style.color='#d32f2f';
-    $('verdict').textContent='許容ラインを超えています。会ったときに「写真と違う」と思われないか、見直してください。';
+    $("verdict").textContent=
+      "自分の許容ライン内です。";
+    $("verdict").style.color="#26965f";
   }
 }
+
+function crop(canvas,width){
+
+  const ratio=$("ratio").value.split(":");
+  const r=Number(ratio[0])/Number(ratio[1]);
+
+  const w=width;
+  const h=Math.round(w/r);
+
+  canvas.width=w;
+  canvas.height=h;
+
+  const ctx=canvas.getContext("2d");
+
+  const iw=img.naturalWidth;
+  const ih=img.naturalHeight;
+
+  let sw,sh;
+
+  if(iw/ih>r){
+    sh=ih;
+    sw=sh*r;
+  }else{
+    sw=iw;
+    sh=sw/r;
+  }
+
+  const zoom=Number($("zoom").value);
+
+  sw/=zoom;
+  sh/=zoom;
+
+  const sx=(iw-sw)*Number($("px").value)/100;
+  const sy=(ih-sh)*Number($("py").value)/100;
+
+  ctx.fillStyle="#fff";
+  ctx.fillRect(0,0,w,h);
+
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+
+  ctx.drawImage(
+    img,sx,sy,sw,sh,
+    0,0,w,h
+  );
+
+}
+
+function makeBlur(canvas,divisor){
+
+  const w=canvas.width;
+  const h=canvas.height;
+
+  const small=document.createElement("canvas");
+
+  small.width=Math.max(1,Math.round(w/divisor));
+  small.height=Math.max(1,Math.round(h/divisor));
+
+  const s=small.getContext("2d");
+
+  s.imageSmoothingEnabled=true;
+  s.imageSmoothingQuality="high";
+
+  s.drawImage(canvas,0,0,
+    small.width,small.height);
+
+  const large=document.createElement("canvas");
+
+  large.width=w;
+  large.height=h;
+
+  const l=large.getContext("2d",{
+    willReadFrequently:true
+  });
+
+  l.imageSmoothingEnabled=true;
+  l.imageSmoothingQuality="high";
+
+  l.drawImage(small,0,0,w,h);
+
+  return l.getImageData(0,0,w,h).data;
+}
+
+function processPhoto(canvas){
+
+  const raw=Number($("lv").value)/100;
+
+  if(raw===0)return;
+
+  const t=Math.pow(raw,0.82);
+  const P=preset[$("style").value];
+
+  const w=canvas.width;
+  const h=canvas.height;
+
+  const ctx=canvas.getContext("2d",{
+    willReadFrequently:true
+  });
+
+  const data=ctx.getImageData(0,0,w,h);
+  const a=data.data;
+
+  const soft=makeBlur(canvas,Math.max(3,w/110));
+  const medium=makeBlur(canvas,Math.max(5,w/55));
+
+  for(let i=0;i<a.length;i+=4){
+
+    const r0=a[i];
+    const g0=a[i+1];
+    const b0=a[i+2];
+
+    let r=r0;
+    let g=g0;
+    let b=b0;
+
+    const y0=
+      0.299*r+0.587*g+0.114*b;
+
+    const ys=
+      0.299*soft[i]+
+      0.587*soft[i+1]+
+      0.114*soft[i+2];
+
+    const ym=
+      0.299*medium[i]+
+      0.587*medium[i+1]+
+      0.114*medium[i+2];
+
+    const mask=skinMask(r,g,b);
+
+    // 肌の細かな色むらを柔らかくする
+    const edge=Math.abs(y0-ys);
+
+    const preserve=
+      1-smoothstep(15,65,edge);
+
+    const smoothing=
+      P.smooth*t*mask*preserve;
+
+    r+=(soft[i]-r)*smoothing;
+    g+=(soft[i+1]-g)*smoothing;
+    b+=(soft[i+2]-b)*smoothing;
+
+    // 広い範囲の色むらを調整する
+    const uniform=
+      P.even*t*mask*
+      (1-smoothstep(20,75,Math.abs(y0-ym)));
+
+    r+=(medium[i]-r)*uniform;
+    g+=(medium[i+1]-g)*uniform;
+    b+=(medium[i+2]-b)*uniform;
+
+    // 肌の強い赤みを抑える
+    const excessRed=
+      Math.max(0,r-g-27);
+
+    r-=excessRed*mask*t*0.32;
+    g+=excessRed*mask*t*0.12;
+
+    // 暗部と中間調を持ち上げる
+    const y=clamp(
+      0.299*r+0.587*g+0.114*b
+    );
+
+    const q=y/255;
+
+    const lightLift=
+      P.lift*t*
+      4*q*(1-q)*
+      (1-0.50*q);
+
+    const skinLift=
+      P.skinLight*t*mask*
+      (1-q)*smoothstep(0,0.15,q);
+
+    r+=lightLift+skinLift;
+    g+=lightLift+skinLift;
+    b+=lightLift+skinLift;
+
+    // 色温度
+    r+=P.warm*t;
+    g+=P.warm*t*0.15;
+    b-=P.warm*t*0.70;
+
+    // 彩度
+    const gray=
+      0.299*r+0.587*g+0.114*b;
+
+    const saturation=
+      1+P.sat*t*(1-mask*0.35);
+
+    r=gray+(r-gray)*saturation;
+    g=gray+(g-gray)*saturation;
+    b=gray+(b-gray)*saturation;
+
+    // コントラスト
+    const contrast=1+P.contrast*t;
+
+    r=(r-128)*contrast+128;
+    g=(g-128)*contrast+128;
+    b=(b-128)*contrast+128;
+
+    // 肌以外の輪郭や細部を保つ
+    const detail=
+      P.detail*t*(1-mask*0.90);
+
+    r+=(r0-soft[i])*detail;
+    g+=(g0-soft[i+1])*detail;
+    b+=(b0-soft[i+2])*detail;
+
+    a[i]=clamp(r);
+    a[i+1]=clamp(g);
+    a[i+2]=clamp(b);
+  }
+
+  ctx.putImageData(data,0,0);
+}
+
+function clearOutput(){
+
+  if(outputURL){
+    URL.revokeObjectURL(outputURL);
+    outputURL=null;
+  }
+
+  $("out").removeAttribute("src");
+  $("dl").removeAttribute("href");
+
+  ["out","dl","hint"].forEach(id=>{
+    $(id).classList.add("hidden");
+  });
+}
+
 function draw(){
+
   if(!img)return;
-  var p=$('ratio').value.split(':'),r=p[0]/p[1],W=1080,H=Math.round(W/r);
-  var t=$('raw').checked?0:(+$('lv').value/100);
-  var P=PRESET[$('style').value];
-  cv.width=W;cv.height=H;
-  var z=+$('zoom').value,sw,sh;
-  if(img.width/img.height>r){sh=img.height;sw=sh*r}else{sw=img.width;sh=sw/r}
-  sw/=z;sh/=z;
-  sh=sh/(1+0.04*t);
-  var sx=(img.width-sw)*(+$('px').value/100),sy=(img.height-sh)*(+$('py').value/100);
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
-  if(t===0)return;
-  var sk=Math.min(0.92,P.skin*t*1.6);
-  var gm=1+P.gam*t*1.5;
-  var wm=P.warm*t,sa=1+P.sat*t,ct=1+P.ct*t,vig=P.vig*t*1.4;
-  var lut=new Uint8ClampedArray(256);
-  for(var k=0;k<256;k++){lut[k]=Math.pow(k/255,1/gm)*255}
-  var sc=document.createElement('canvas');
-  sc.width=Math.round(W/6);sc.height=Math.round(H/6);
-  var s2=sc.getContext('2d');
-  s2.imageSmoothingQuality='high';
-  s2.drawImage(cv,0,0,sc.width,sc.height);
-  var bc=document.createElement('canvas');
-  bc.width=W;bc.height=H;
-  var bx=bc.getContext('2d');
-  bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';
-  bx.drawImage(sc,0,0,W,H);
-  var bd=bx.getImageData(0,0,W,H).data;
-  var d=ctx.getImageData(0,0,W,H),a=d.data;
-  for(var i=0,n=0;i<a.length;i+=4,n++){
-    var R=a[i],G=a[i+1],B=a[i+2];
-    var lo=0.3*R+0.59*G+0.11*B,lb=0.3*bd[i]+0.59*bd[i+1]+0.11*bd[i+2];
-    var edge=Math.abs(lo-lb)/20;if(edge>1)edge=1;
-    var w=sk*(1-edge);
-    R=R*(1-w)+bd[i]*w;G=G*(1-w)+bd[i+1]*w;B=B*(1-w)+bd[i+2]*w;
-    R=lut[R|0];G=lut[G|0];B=lut[B|0];
-    R+=wm*30;G+=wm*8;B-=wm*26;
-    var gr=0.3*R+0.59*G+0.11*B;
-    R=gr+(R-gr)*sa;G=gr+(G-gr)*sa;B=gr+(B-gr)*sa;
-    R=(R-128)*ct+128;G=(G-128)*ct+128;B=(B-128)*ct+128;
-    var x=n%W,y=(n/W)|0,dx=x/W*2-1,dy=y/H*2-1;
-    var f=1-vig*(dx*dx+dy*dy)/2;
-    a[i]=R*f;a[i+1]=G*f;a[i+2]=B*f;
+
+  const before=$("before");
+  const after=$("after");
+
+  crop(before,460);
+
+  after.width=before.width;
+  after.height=before.height;
+
+  after.getContext("2d").drawImage(before,0,0);
+
+  processPhoto(after);
+
+  if(!$("largeCv").classList.contains("hidden")){
+    updateLarge();
   }
-  ctx.putImageData(d,0,0);
+
 }
-$('file').addEventListener('change',function(e){
-  var f=e.target.files[0];if(!f)return;
-  var i=new Image();
-  i.onload=function(){img=i;draw()};
-  i.src=URL.createObjectURL(f);
+
+function updateLarge(){
+
+  const source=$("after");
+  const cv=$("largeCv");
+
+  cv.width=source.width;
+  cv.height=source.height;
+
+  cv.getContext("2d").drawImage(source,0,0);
+}
+
+function scheduleDraw(){
+
+  if(!img)return;
+
+  clearOutput();
+
+  if(pending!==null){
+    cancelAnimationFrame(pending);
+  }
+
+  pending=requestAnimationFrame(()=>{
+    pending=null;
+    draw();
+  });
+}
+
+$("file").addEventListener("change",e=>{
+
+  const file=e.target.files[0];
+
+  if(!file)return;
+
+  const serial=++loadSerial;
+
+  $("status").textContent="読み込み中…";
+
+  const url=URL.createObjectURL(file);
+  const photo=new Image();
+
+  photo.onload=()=>{
+
+    URL.revokeObjectURL(url);
+
+    if(serial!==loadSerial)return;
+
+    img=photo;
+
+    $("editor").classList.remove("hidden");
+
+    clearOutput();
+
+    $("status").textContent=
+      "写真を読み込みました";
+
+    scheduleDraw();
+  };
+
+  photo.onerror=()=>{
+
+    URL.revokeObjectURL(url);
+
+    if(serial!==loadSerial)return;
+
+    $("status").textContent=
+      "写真を読み込めませんでした。JPEGまたはPNGでお試しください。";
+  };
+
+  photo.src=url;
 });
-['ratio','zoom','px','py','lv','raw','style'].forEach(function(id){
-  $(id).addEventListener('input',draw);
-  $(id).addEventListener('change',draw);
+
+["style","ratio","zoom","px","py","lv"]
+.forEach(id=>{
+
+  $(id).addEventListener("input",()=>{
+    updateMeter();
+    scheduleDraw();
+  });
+
+  $(id).addEventListener("change",()=>{
+    updateMeter();
+    scheduleDraw();
+  });
+
 });
-['lv','lim'].forEach(function(id){
-  $(id).addEventListener('input',meter);
-  $(id).addEventListener('change',meter);
+
+$("lim").addEventListener("input",updateMeter);
+
+$("large").addEventListener("click",()=>{
+
+  const cv=$("largeCv");
+
+  cv.classList.toggle("hidden");
+
+  const hidden=cv.classList.contains("hidden");
+
+  $("large").textContent=hidden
+    ?"加工後を大きく表示"
+    :"大きな表示を閉じる";
+
+  if(!hidden)updateLarge();
 });
-meter();
-$('make').addEventListener('click',function(){
-  if(!img){alert('先に写真を選んでください');return}
-  cv.toBlob(function(blob){
-    var u=URL.createObjectURL(blob);
-    $('out').src=u;$('out').style.display='block';
-    $('dl').href=u;$('dl').style.display='block';
-    $('hint').style.display='block';
-  },'image/jpeg',0.92);
+
+$("reset").addEventListener("click",()=>{
+
+  $("lv").value=50;
+  $("lim").value=60;
+  $("zoom").value=1;
+  $("px").value=50;
+  $("py").value=50;
+  $("ratio").value="4:5";
+  $("style").value="natural";
+
+  updateMeter();
+  scheduleDraw();
 });
+
+$("make").addEventListener("click",()=>{
+
+  if(!img)return;
+
+  const button=$("make");
+
+  button.disabled=true;
+  button.textContent="高画質画像を作成中…";
+
+  clearOutput();
+
+  setTimeout(()=>{
+
+    try{
+
+      const finalCanvas=document.createElement("canvas");
+
+      crop(finalCanvas,1080);
+
+      processPhoto(finalCanvas);
+
+      finalCanvas.toBlob(blob=>{
+
+        button.disabled=false;
+        button.textContent="高画質画像を作成する";
+
+        if(!blob){
+          alert("画像を作成できませんでした。");
+          return;
+        }
+
+        clearOutput();
+
+        outputURL=URL.createObjectURL(blob);
+
+        $("out").src=outputURL;
+        $("dl").href=outputURL;
+
+        ["out","dl","hint"].forEach(id=>{
+          $(id).classList.remove("hidden");
+        });
+
+      },"image/jpeg",0.95);
+
+    }catch(error){
+
+      button.disabled=false;
+      button.textContent="高画質画像を作成する";
+
+      alert("画像の作成に失敗しました。");
+
+    }
+
+  },50);
+
+});
+
+updateMeter();
+
 </script>
 </body>
 </html>
